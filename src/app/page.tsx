@@ -1,18 +1,27 @@
 import MainDashboard from '@/components/MainDashboard';
 
 export default async function Home() {
-  // Fetching both the metadata sheet (F_META) and the Issue sheet
-  const [resOrders, resIssues] = await Promise.all([
-    fetch('https://docs.google.com/spreadsheets/d/1IRIDbowvg0qM9wqNMxegwqz4jNGl6bj9UThL0NjYScQ/export?format=csv&gid=453782671', { next: { revalidate: 60 } }),
-    fetch('https://docs.google.com/spreadsheets/d/1ic9UMVX0FFsAyz0TZ-_lGKj_D9NornoGhq38KTRtM54/export?format=csv&gid=1412843338', { next: { revalidate: 60 } })
-  ]);
-  
-  if (!resOrders.ok || !resIssues.ok) {
-    return <div className="p-8 text-white">Failed to fetch data from the spreadsheets. Check if the links are public.</div>;
+  let csvDataOrders = "";
+  let csvDataIssues = "";
+
+  try {
+    const [resOrders, resIssues] = await Promise.all([
+      fetch('https://docs.google.com/spreadsheets/d/1IRIDbowvg0qM9wqNMxegwqz4jNGl6bj9UThL0NjYScQ/export?format=csv&gid=453782671', { next: { revalidate: 60 } }),
+      fetch('https://docs.google.com/spreadsheets/d/1ic9UMVX0FFsAyz0TZ-_lGKj_D9NornoGhq38KTRtM54/export?format=csv&gid=1412843338', { next: { revalidate: 60 } })
+    ]);
+    
+    if (!resOrders.ok || !resIssues.ok) {
+      return <div className="p-8 text-white">Failed to fetch data from the spreadsheets. Please check your internet connection or if the links are public.</div>;
+    }
+    
+    csvDataOrders = await resOrders.text();
+    csvDataIssues = await resIssues.text();
+  } catch (error: any) {
+    return <div className="p-8 text-white flex flex-col items-center justify-center min-h-screen bg-slate-900">
+      <h2 className="text-xl font-bold text-rose-500 mb-2">Network Error</h2>
+      <p className="text-slate-400 text-sm">{error.message || "Could not fetch data from Google Sheets."}</p>
+    </div>;
   }
-  
-  const csvDataOrders = await resOrders.text();
-  const csvDataIssues = await resIssues.text();
 
   return (
     <main className="min-h-screen bg-[#0f172a] text-white p-4 md:p-8 font-sans selection:bg-indigo-500/30">
